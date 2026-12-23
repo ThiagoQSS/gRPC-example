@@ -97,7 +97,8 @@ src/shared/       carga do .proto e dos arquivos embutidos
 public/           interface: Canvas 2D e Web Audio, sem bibliotecas
 ```
 
-Para mexer no equilíbrio do jogo, edite `src/server/config.js`.
+Para continuar o desenvolvimento, veja [arquitetura](docs/ARQUITETURA.md) e
+[guia de desenvolvimento](docs/DESENVOLVIMENTO.md).
 
 ## Linha de comando
 
