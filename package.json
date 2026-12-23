@@ -1,0 +1,30 @@
+{
+  "name": "tank-duel-grpc",
+  "version": "1.0.0",
+  "description": "Duelo de tanks por turnos com servidor autoritativo em gRPC",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "server": "node src/main.js server",
+    "bot": "node src/main.js bot",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node scripts/e2e.js",
+    "build:exe": "node scripts/build-exe.js"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
+    "protobufjs": "^8.8.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jost": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

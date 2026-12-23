@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package tankduel.v1;
+
+// Contrato entre os clientes e o servidor autoritativo.
+//
+// Regra de ouro: o cliente só envia INTENÇÕES (mirar, atirar, pedir revanche).
+// Trajetória, colisão, cratera, dano e vez de jogar são decididos no servidor,
+// que devolve RESULTADOS prontos para serem animados.
+//
+// Exceto em GetServerInfo e Join, toda chamada leva o token da sessão no
+// metadata "session-token".
+//
+// Coordenadas: x cresce para a direita, y cresce para CIMA, origem no canto
+// inferior esquerdo do mundo. Ângulos em graus, anti-horário a partir de +x.
+service TankDuel {
+  // Unary: consulta pública, útil para testar a conexão.
+  rpc GetServerInfo(ServerInfoRequest) returns (ServerInfo);
+  // Unary: ocupa uma das duas vagas e devolve o token da sessão.
+  rpc Join(JoinRequest) returns (JoinResponse);
+  // Server streaming: o primeiro evento é sempre um MatchState completo.
+  // Assinar de novo com o mesmo token é a forma de reconectar.
+  rpc Subscribe(SubscribeRequest) returns (stream ServerEvent);
+  // Client streaming: mira em tempo real, repassada ao adversário.
+  rpc StreamAim(stream AimInput) returns (AimSummary);
+  // Unary: dispara. FAILED_PRECONDITION se não for a vez do jogador.
+  rpc Fire(FireRequest) returns (FireResponse);
+  // Bidirectional streaming: batimento para medir latência.
+  rpc Pulse(stream Beat) returns (stream Beat);
+  // Unary: vota por uma nova partida.
+  rpc RequestRematch(RematchRequest) returns (RematchResponse);
+  // Unary: sai da partida de propósito (sem período de reconexão).
+  rpc Leave(LeaveRequest) returns (LeaveResponse);
+}
+
+// ---------------------------------------------------------------- Pedidos
+
+message ServerInfoRequest {}
+message ServerInfo {
+  string version = 1;
+  uint32 players = 2;
+  uint32 max_players = 3;
+  Phase phase = 4;
+}
+
+message JoinRequest { string player_name = 1; }
+message JoinResponse {
+  string session_token = 1;
+  uint32 player_index = 2;
+}
+
+message SubscribeRequest {}
+
+message AimInput {
+  double angle_deg = 1;
+  double charge = 2;   // 0..1
+  bool charging = 3;
+}
+message AimSummary { uint32 accepted = 1; }
+
+message FireRequest {
+  double angle_deg = 1;
+  double power = 2;    // 0..1
+}
+message FireResponse { uint32 shot_id = 1; }
+
+message Beat {
+  double client_time_ms = 1; // devolvido intacto
+  double last_rtt_ms = 2;
+}
+
+message RematchRequest {}
+message RematchResponse {}
+message LeaveRequest {}
+message LeaveResponse {}
+
+// ---------------------------------------------------------------- Estado
+
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+  PHASE_WAITING = 1;    // falta jogador
+  PHASE_AIMING = 2;     // jogador da vez mirando
+  PHASE_RESOLVING = 3;  // tiro em andamento
+  PHASE_FINISHED = 4;
+}
+
+message WorldConfig {
+  double width = 1;
+  double height = 2;
+  double column_step = 3;     // distância entre amostras do terreno
+  double gravity = 4;
+  double max_wind = 5;
+  double min_angle_deg = 6;
+  double max_angle_deg = 7;
+  uint32 max_hp = 8;
+  uint32 turn_ms = 9;
+  uint32 charge_ms = 10;      // tempo segurando até a força máxima
+  double turret_height = 11;
+  double barrel_length = 12;
+}
+
+message TankState {
+  uint32 player_index = 1;
+  string name = 2;
+  double x = 3;
+  double y = 4;
+  double tilt = 5;            // radianos
+  uint32 hp = 6;
+  double angle_deg = 7;
+  bool connected = 8;
+  uint32 wins = 9;
+  bool wants_rematch = 10;
+}
+
+message MatchState {
+  Phase phase = 1;
+  uint32 match_number = 2;
+  string map_name = 3;
+  string theme = 4;
+  WorldConfig world = 5;
+  repeated float terrain = 6;
+  repeated TankState tanks = 7;
+  uint32 your_index = 8;
+  uint32 turn_player = 9;
+  uint32 turn_number = 10;
+  double wind = 11;           // aceleração horizontal
+  uint32 time_left_ms = 12;
+  MatchOver result = 13;      // preenchido só em PHASE_FINISHED
+  repeated bool scorched = 14; // por coluna: solo queimado por explosão
+}
+
+// ---------------------------------------------------------------- Eventos
+
+message ServerEvent {
+  uint32 seq = 1;
+  oneof event {
+    MatchState state = 2;
+    TurnStarted turn = 3;
+    AimUpdate aim = 4;
+    ShotResolved shot = 5;
+    MatchOver over = 6;
+    PresenceChanged presence = 7;
+    RematchVote rematch = 8;
+  }
+}
+
+message TurnStarted {
+  uint32 player_index = 1;
+  uint32 turn_number = 2;
+  double wind = 3;
+  uint32 time_left_ms = 4;
+  bool previous_timed_out = 5;
+}
+
+message AimUpdate {
+  uint32 player_index = 1;
+  double angle_deg = 2;
+  double charge = 3;
+  bool charging = 4;
+}
+
+enum ImpactKind {
+  IMPACT_UNSPECIFIED = 0;
+  IMPACT_TERRAIN = 1;
+  IMPACT_TANK = 2;
+  IMPACT_OUT_OF_BOUNDS = 3;   // sumiu fora do mapa, não explode
+}
+
+message TerrainPatch {
+  uint32 start_column = 1;
+  repeated float heights = 2;
+}
+
+message ShotResolved {
+  uint32 shot_id = 1;
+  uint32 player_index = 2;
+  double angle_deg = 3;
+  double power = 4;
+  double sample_ms = 5;       // intervalo entre os pontos da trajetória
+  repeated float xs = 6;
+  repeated float ys = 7;
+  double flight_ms = 8;
+  ImpactKind impact = 9;
+  double impact_x = 10;
+  double impact_y = 11;
+  double blast_radius = 12;
+  TerrainPatch terrain_patch = 13;
+  repeated uint32 damaged = 14;
+  repeated TankState tanks = 15; // estado depois do impacto
+}
+
+message MatchOver {
+  bool draw = 1;
+  uint32 winner_index = 2;    // ignorar se draw
+  bool forfeit = 3;           // adversário saiu ou não reconectou
+}
+
+message PresenceChanged {
+  uint32 player_index = 1;
+  bool connected = 2;
+  uint32 grace_ms = 3;        // tempo para reconectar
+}
+
+message RematchVote { uint32 player_index = 1; }

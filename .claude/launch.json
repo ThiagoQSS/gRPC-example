@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "tanks", "runtimeExecutable": "node", "runtimeArgs": ["src/main.js", "--no-open", "--port", "4170"], "port": 4170 }
+  ]
+}

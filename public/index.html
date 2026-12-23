@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duelo de Tanks</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body data-screen="menu">
+  <canvas id="stage" aria-label="Campo de batalha"></canvas>
+  <div class="vignette"></div>
+
+  <header id="hud" hidden>
+    <section class="player" data-player="0">
+      <div class="who"><strong class="name"></strong><span class="tag"></span></div>
+      <div class="pips" role="img"></div>
+    </section>
+    <section class="center">
+      <div class="clock" role="timer">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27"/><circle id="ring" cx="32" cy="32" r="27" pathLength="100"/></svg>
+        <span id="seconds"></span>
+      </div>
+      <div class="wind" id="wind"><span class="label">Vento</span><span class="vanes" aria-hidden="true"></span><span class="value"></span></div>
+    </section>
+    <section class="player right" data-player="1">
+      <div class="who"><strong class="name"></strong><span class="tag"></span></div>
+      <div class="pips" role="img"></div>
+    </section>
+  </header>
+
+  <div id="banner" aria-live="polite"></div>
+  <div id="toast" role="status"></div>
+  <p id="hint" hidden><span class="mouse">Aponte com o mouse, <b>segure para carregar</b> e solte para atirar. Botão direito cancela.</span><span class="touch"><b>Toque e segure para carregar</b>, arraste para mirar e solte para atirar.</span></p>
+
+  <footer id="tools">
+    <span id="ping" hidden></span>
+    <button id="mute" type="button"></button>
+    <button id="quit" type="button" hidden>Sair da partida</button>
+  </footer>
+
+  <main id="menu" class="panel">
+    <svg class="mark" viewBox="12 -4 176 110" aria-hidden="true">
+      <circle cx="150" cy="38" r="34" fill="#ffd08a"/>
+      <rect x="92" y="24" width="82" height="11" fill="#b62b3a" transform="rotate(-24 92 30)"/>
+      <path d="M58 56a32 32 0 0 1 64 0z" fill="#ff5a4e"/>
+      <path d="M22 80l18-24h100l18 24z" fill="#ff9a85"/>
+      <path d="M96 80l10-24h34l18 24z" fill="#ff5a4e"/>
+      <rect x="16" y="80" width="148" height="24" rx="12" fill="#f4ecff"/>
+      <g fill="#1a1730"><circle cx="34" cy="92" r="7"/><circle cx="62" cy="92" r="7"/><circle cx="90" cy="92" r="7"/><circle cx="118" cy="92" r="7"/><circle cx="146" cy="92" r="7"/></g>
+    </svg>
+    <h1>Duelo de Tanks</h1>
+    <p class="lead">Dois tanks, um terreno que se desfaz e vento contra. Quatro acertos decidem.</p>
+    <form id="play">
+      <label for="name">Seu nome</label>
+      <input id="name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Jogador">
+      <button class="primary guest-only" type="submit" value="guest">Entrar na partida</button>
+      <button class="primary owner-only" type="submit" value="host">Criar partida</button>
+      <div class="split owner-only"><span>ou entre na de outra pessoa</span></div>
+      <label for="address" class="owner-only">Endereço de quem criou</label>
+      <div class="row owner-only">
+        <input id="address" autocomplete="off" spellcheck="false" placeholder="192.168.0.10">
+        <button type="submit" value="join">Entrar</button>
+      </div>
+      <button class="quiet owner-only" type="submit" value="bot">Treinar contra um robô</button>
+      <p id="problem" role="alert"></p>
+    </form>
+  </main>
+
+  <aside id="lobby" class="card" hidden>
+    <h2>Esperando adversário</h2>
+    <div id="invite">
+      <p>Mande este link. Ele abre em qualquer navegador na mesma rede, sem instalar nada:</p>
+      <ul id="addresses"></ul>
+      <p class="small">Se o link não abrir na outra máquina, permita o jogo no firewall desta.</p>
+      <p class="small" id="direct"></p>
+    </div>
+  </aside>
+
+  <aside id="result" class="card" hidden>
+    <h2></h2>
+    <p class="detail"></p>
+    <div class="score"></div>
+    <button id="again" class="primary" type="button">Revanche</button>
+    <p class="small" id="votes"></p>
+  </aside>
+</body>
+</html>
