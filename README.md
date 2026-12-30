@@ -2,7 +2,7 @@
 
 Jogo multiplayer por turnos para demonstrar gRPC. Dois tanks, terreno destrutível,
 vento e gravidade. O servidor guarda toda a verdade do jogo; os clientes só enviam
-intenções e animam os resultados.
+intenções e animam os resultados. Teste.
 
 ## Jogar
 
